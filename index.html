@@ -1,0 +1,540 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="공부 플래너">
+<meta name="theme-color" content="#ffc9a3">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-512.png">
+<link rel="manifest" href="manifest.webmanifest">
+<title>공부 플래너</title>
+<style>
+  /* ===== 테마 색상 (연한 주황 기본 / 연두) ===== */
+  :root {
+    --g1: #ffc9a3; --g2: #ffe4c4; --rgb: 255,160,105;
+    --accent: #c0612a; --on: #4a2a14;
+    --bg: #fff9f3; --text: #3a2a1f; --sub: #8a7565;
+    --card: rgba(255,255,255,.82); --input: rgba(255,255,255,.95);
+  }
+  :root[data-theme="lime"] {
+    --g1: #bfe9a8; --g2: #e6f7cf; --rgb: 120,190,90;
+    --accent: #3f7f2b; --on: #22391a;
+    --bg: #f7fbf1; --text: #26331f; --sub: #6f7f66;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --g1: #f2a878; --g2: #f7c99a; --accent: #ffb889; --on: #3a1f0d;
+      --bg: #1b1612; --text: #f5ece4; --sub: #b3a395;
+      --card: rgba(44,36,30,.82); --input: rgba(30,24,20,.9);
+    }
+    :root[data-theme="lime"] {
+      --g1: #9fd486; --g2: #c9ebae; --accent: #a8dc90; --on: #1b2e12;
+      --bg: #131911; --text: #ecf3e6; --sub: #9fae95;
+    }
+  }
+  :root {
+    --grad: linear-gradient(135deg, var(--g1), var(--g2));
+    --soft: rgba(var(--rgb), .14);
+    --border: rgba(var(--rgb), .28);
+    --shadow: 0 6px 22px rgba(var(--rgb), .16);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; }
+  body {
+    min-height: 100vh; color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Malgun Gothic", sans-serif;
+    background:
+      radial-gradient(circle at 0% 0%, rgba(var(--rgb), .16), transparent 45%),
+      radial-gradient(circle at 100% 40%, rgba(var(--rgb), .10), transparent 45%),
+      var(--bg);
+    background-attachment: fixed;
+    transition: background-color .3s;
+  }
+  .wrap { max-width: 640px; margin: 0 auto; padding: 16px 16px calc(96px + env(safe-area-inset-bottom)); }
+
+  /* 상단 D-day */
+  .hero {
+    background: var(--grad); color: var(--on);
+    padding: calc(18px + env(safe-area-inset-top)) 20px 26px;
+    border-radius: 0 0 28px 28px; text-align: center;
+    box-shadow: 0 8px 24px rgba(var(--rgb), .25);
+    position: sticky; top: 0; z-index: 10;
+  }
+  .hero-label { font-size: 12px; letter-spacing: 2px; opacity: .7; font-weight: 700; }
+  .hero-main { font-size: 26px; font-weight: 800; margin-top: 4px; }
+  .hero-others { font-size: 13px; opacity: .8; margin-top: 6px; }
+
+  h2 { font-size: 16px; margin: 0 0 14px; display: flex; align-items: center; gap: 8px; }
+  .card {
+    background: var(--card); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    border: 1px solid var(--border); border-radius: 22px;
+    padding: 20px; margin-bottom: 16px; box-shadow: var(--shadow);
+  }
+  button {
+    font: inherit; border: none; border-radius: 14px; padding: 10px 16px; cursor: pointer;
+    background: var(--grad); color: var(--on); font-weight: 700;
+    box-shadow: 0 3px 10px rgba(var(--rgb), .25); transition: transform .1s;
+  }
+  button:active { transform: scale(.96); }
+  button.ghost { background: var(--soft); color: var(--accent); box-shadow: none; }
+  button.danger { background: transparent; color: #d4574e; padding: 6px 8px; box-shadow: none; font-weight: 600; }
+  button.small { padding: 6px 12px; font-size: 14px; border-radius: 11px; }
+  input {
+    font: inherit; font-size: 16px; color: var(--text); background: var(--input);
+    border: 1px solid var(--border); border-radius: 12px; padding: 9px 12px; min-width: 0;
+  }
+  input:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .row > input[type=text] { flex: 1 1 140px; }
+  .muted { color: var(--sub); font-size: 14px; }
+  .grad-text { color: var(--accent); }
+
+  .exam-item { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-top: 1px solid var(--border); }
+  .exam-item:first-child { border-top: none; }
+  .badge { font-weight: 800; min-width: 64px; display: inline-block; }
+
+  /* 스톱워치 */
+  .sw-time { font-size: 56px; font-weight: 800; text-align: center; font-variant-numeric: tabular-nums; margin: 6px 0 16px; }
+  .sw-btns { justify-content: center; }
+  .sw-btns button { min-width: 88px; }
+  .today { text-align: center; margin-top: 14px; }
+  .laps { margin-top: 10px; max-height: 140px; overflow-y: auto; font-variant-numeric: tabular-nums; }
+  .laps div { display: flex; justify-content: space-between; padding: 5px 2px; border-top: 1px dashed var(--border); font-size: 14px; }
+
+  /* 강의 */
+  .lec { padding: 14px 0; border-top: 1px solid var(--border); }
+  .lec:first-child { border-top: none; }
+  .lec-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .lec-name { font-weight: 700; word-break: break-all; }
+  .bar { height: 12px; background: var(--soft); border-radius: 99px; overflow: hidden; margin: 10px 0; }
+  .bar > span { display: block; height: 100%; background: linear-gradient(90deg, var(--g1), var(--accent)); border-radius: 99px; transition: width .4s; }
+  .lec-ctrl { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .lec-ctrl input { width: 64px; text-align: center; padding: 6px; }
+
+  /* 알람 / 테마 */
+  .switch { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; font-weight: 600; }
+  .switch input { width: 18px; height: 18px; accent-color: var(--accent); }
+  .themes { display: flex; gap: 10px; }
+  .themes button { flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; background: var(--input); color: var(--text); border: 2px solid transparent; box-shadow: none; }
+  .themes button.on { border-color: var(--accent); color: var(--accent); }
+  .themes i { width: 20px; height: 20px; border-radius: 50%; display: inline-block; }
+
+  /* 통계 */
+  .seg { display: flex; background: var(--soft); border-radius: 14px; padding: 4px; margin-bottom: 14px; }
+  .seg button { flex: 1; background: transparent; color: var(--sub); box-shadow: none; padding: 8px; border-radius: 11px; }
+  .seg button.on { background: var(--grad); color: var(--on); box-shadow: 0 3px 10px rgba(var(--rgb), .25); }
+  .period { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+  .period b { font-size: 16px; }
+  .period button { padding: 6px 14px; }
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 18px; }
+  .stat { background: var(--soft); border-radius: 16px; padding: 12px 8px; text-align: center; }
+  .stat .v { font-size: 15px; font-weight: 800; white-space: nowrap; }
+  .stat .k { font-size: 12px; color: var(--sub); margin-top: 2px; }
+  .chart { display: flex; align-items: flex-end; gap: 8px; height: 180px; padding-top: 18px; }
+  .col { flex: 1; display: flex; flex-direction: column; align-items: center; height: 100%; justify-content: flex-end; min-width: 0; }
+  .col .val { font-size: 11px; color: var(--sub); margin-bottom: 4px; white-space: nowrap; }
+  .col .b { width: 100%; max-width: 34px; background: linear-gradient(180deg, var(--accent), var(--g1)); opacity: .85; border-radius: 10px 10px 4px 4px; min-height: 3px; transition: height .4s; }
+  .col .b.zero { background: var(--soft); }
+  .col .lbl { font-size: 12px; margin-top: 6px; color: var(--sub); }
+  .col.today-col .lbl { color: var(--accent); font-weight: 800; }
+  .cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+  .cal .h { font-size: 12px; color: var(--sub); text-align: center; padding-bottom: 2px; }
+  .cal .d { aspect-ratio: 1; border-radius: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 13px; background: rgba(var(--rgb), .07); }
+  .cal .d small { font-size: 10px; opacity: .85; margin-top: 1px; }
+  .lv0 { background: rgba(var(--rgb), .07); }
+  .lv1, .cal .d.l1 { background: rgba(var(--rgb), .25); }
+  .lv2, .cal .d.l2 { background: rgba(var(--rgb), .45); }
+  .lv3, .cal .d.l3 { background: rgba(var(--rgb), .7); color: var(--on); }
+  .lv4, .cal .d.l4 { background: var(--accent); color: #fff; }
+  .cal .d.is-today { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .legend { display: flex; gap: 4px; align-items: center; justify-content: flex-end; margin-top: 12px; font-size: 11px; color: var(--sub); }
+  .legend i { width: 14px; height: 14px; border-radius: 4px; display: inline-block; }
+
+  /* 하단 탭바 */
+  .tabbar {
+    position: fixed; left: 50%; transform: translateX(-50%);
+    bottom: calc(14px + env(safe-area-inset-bottom)); z-index: 20;
+    display: flex; gap: 6px; padding: 6px;
+    background: var(--card); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+    border: 1px solid var(--border); border-radius: 22px; box-shadow: 0 8px 24px rgba(var(--rgb), .22);
+  }
+  .tabbar button { background: transparent; color: var(--sub); box-shadow: none; padding: 10px 26px; border-radius: 17px; font-size: 15px; }
+  .tabbar button.on { background: var(--grad); color: var(--on); }
+  .page { display: none; }
+  .page.on { display: block; animation: fade .25s ease; }
+  @keyframes fade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+  /* 알람 팝업 */
+  .modal-bg { position: fixed; inset: 0; background: rgba(30,20,10,.45); backdrop-filter: blur(4px); display: none; align-items: center; justify-content: center; z-index: 50; padding: 16px; }
+  .modal-bg.show { display: flex; }
+  .modal { background: var(--card); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); border-radius: 26px; padding: 30px 24px; text-align: center; max-width: 340px; width: 100%; border: 1px solid var(--border); }
+  .modal .big { font-size: 48px; }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="hero-label">EXAM D-DAY</div>
+  <div class="hero-main" id="ddayMain">시험 일정을 추가해 주세요</div>
+  <div class="hero-others" id="ddayOthers"></div>
+</header>
+
+<div class="wrap">
+
+<!-- ========== 홈 ========== -->
+<main class="page on" id="page-home">
+
+  <section class="card">
+    <h2>⏱️ 스톱워치</h2>
+    <div class="sw-time grad-text" id="swTime">00:00:00</div>
+    <div class="row sw-btns">
+      <button id="swStart">시작</button>
+      <button class="ghost" id="swLap">랩</button>
+      <button class="ghost" id="swReset">초기화</button>
+    </div>
+    <div class="today muted">오늘 총 공부 시간 <b id="todayTotal" style="color:var(--text)">0분</b></div>
+    <div class="laps" id="laps"></div>
+  </section>
+
+  <section class="card">
+    <h2>📚 강의 진도율</h2>
+    <div class="row">
+      <input type="text" id="lecName" placeholder="강의 이름">
+      <input type="number" id="lecTotal" placeholder="총 강의 수" min="1" inputmode="numeric" style="width:110px">
+      <button id="lecAdd">추가</button>
+    </div>
+    <div id="lecList" style="margin-top:8px"></div>
+  </section>
+
+  <section class="card">
+    <h2>📅 시험 일정</h2>
+    <div class="row">
+      <input type="text" id="examName" placeholder="시험 이름">
+      <input type="date" id="examDate">
+      <button id="examAdd">추가</button>
+    </div>
+    <div id="examList" style="margin-top:8px"></div>
+  </section>
+
+  <section class="card">
+    <h2>⏰ 매일 공부 알람</h2>
+    <div class="row">
+      <label class="switch"><input type="checkbox" id="alarmOn"> 알람 켜기</label>
+      <input type="time" id="alarmTime" value="20:00">
+      <button class="ghost small" id="testAlarm">테스트</button>
+      <button class="ghost small" id="askNoti">알림 허용</button>
+    </div>
+    <p class="muted" id="alarmInfo" style="margin:12px 0 0"></p>
+  </section>
+
+  <section class="card">
+    <h2>🎨 테마 색상</h2>
+    <div class="themes">
+      <button data-theme="peach"><i style="background:linear-gradient(135deg,#ffc9a3,#ffe4c4)"></i>연한 주황</button>
+      <button data-theme="lime"><i style="background:linear-gradient(135deg,#bfe9a8,#e6f7cf)"></i>연두</button>
+    </div>
+  </section>
+
+</main>
+
+<!-- ========== 통계 ========== -->
+<main class="page" id="page-stats">
+  <section class="card">
+    <h2>📊 공부 시간 통계</h2>
+    <div class="seg">
+      <button class="on" data-mode="week">주간</button>
+      <button data-mode="month">월간</button>
+    </div>
+    <div class="period">
+      <button class="ghost small" id="prevP">‹</button>
+      <b id="periodLabel"></b>
+      <button class="ghost small" id="nextP">›</button>
+    </div>
+    <div class="stats">
+      <div class="stat"><div class="v grad-text" id="stTotal">0분</div><div class="k">총 공부</div></div>
+      <div class="stat"><div class="v grad-text" id="stAvg">0분</div><div class="k">하루 평균</div></div>
+      <div class="stat"><div class="v grad-text" id="stDays">0일</div><div class="k">공부한 날</div></div>
+    </div>
+    <div id="chartArea"></div>
+    <p class="muted" id="cmpText" style="text-align:center;margin:16px 0 0"></p>
+  </section>
+</main>
+
+</div>
+
+<nav class="tabbar">
+  <button class="on" data-tab="home">🏠 홈</button>
+  <button data-tab="stats">📊 통계</button>
+</nav>
+
+<div class="modal-bg" id="modal">
+  <div class="modal">
+    <div class="big">📖</div>
+    <h3 style="margin:10px 0 6px">공부할 시간이에요!</h3>
+    <p class="muted" style="margin:0">오늘도 화이팅 💪</p>
+    <div class="row" style="justify-content:center;margin-top:20px">
+      <button id="modalStart">스톱워치 시작</button>
+      <button class="ghost" id="modalClose">닫기</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const store = {
+  get(k, d) { try { const v = localStorage.getItem('study.' + k); return v === null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v) { try { localStorage.setItem('study.' + k, JSON.stringify(v)); } catch {} }
+};
+const pad = (n) => String(n).padStart(2, '0');
+const dKey = (d) => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const todayKey = () => dKey(new Date());
+const esc = (s) => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const hm = (ms) => { const m = Math.floor(ms / 60000); return m < 60 ? `${m}분` : `${Math.floor(m/60)}시간 ${m%60 ? (m%60)+'분' : ''}`.trim(); };
+const hShort = (ms) => { const m = Math.floor(ms / 60000); return m === 0 ? '' : m < 60 ? `${m}m` : `${(m/60).toFixed(1).replace(/\.0$/,'')}h`; };
+
+/* ---------- 탭 ---------- */
+document.querySelectorAll('.tabbar button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('.tabbar button').forEach(x => x.classList.toggle('on', x === b));
+  document.querySelectorAll('.page').forEach(p => p.classList.toggle('on', p.id === 'page-' + b.dataset.tab));
+  if (b.dataset.tab === 'stats') renderStats();
+  window.scrollTo({ top: 0 });
+});
+
+/* ---------- D-day ---------- */
+let exams = store.get('exams', []);
+function daysLeft(dateStr) {
+  const t = new Date(); t.setHours(0,0,0,0);
+  return Math.round((new Date(dateStr + 'T00:00:00') - t) / 86400000);
+}
+const ddayLabel = (n) => n === 0 ? 'D-DAY' : n > 0 ? `D-${n}` : `D+${-n}`;
+function renderExams() {
+  exams.sort((a, b) => a.date.localeCompare(b.date));
+  store.set('exams', exams);
+  const up = exams.filter(e => daysLeft(e.date) >= 0);
+  if (up.length) {
+    $('ddayMain').textContent = `${up[0].name}  ${ddayLabel(daysLeft(up[0].date))}`;
+    $('ddayOthers').textContent = up.slice(1, 4).map(e => `${e.name} ${ddayLabel(daysLeft(e.date))}`).join('  ·  ');
+  } else {
+    $('ddayMain').textContent = exams.length ? '예정된 시험이 없어요' : '시험 일정을 추가해 주세요';
+    $('ddayOthers').textContent = '';
+  }
+  $('examList').innerHTML = exams.length ? exams.map((e, i) => `
+    <div class="exam-item">
+      <div><span class="badge grad-text">${ddayLabel(daysLeft(e.date))}</span> ${esc(e.name)} <span class="muted">${e.date}</span></div>
+      <button class="danger" data-del-exam="${i}">삭제</button>
+    </div>`).join('') : '<p class="muted">등록된 시험이 없어요.</p>';
+}
+$('examAdd').onclick = () => {
+  const name = $('examName').value.trim(), date = $('examDate').value;
+  if (!name || !date) return alert('시험 이름과 날짜를 입력해 주세요.');
+  exams.push({ name, date }); $('examName').value = ''; $('examDate').value = '';
+  renderExams();
+};
+$('examList').onclick = (e) => {
+  const i = e.target.dataset.delExam;
+  if (i !== undefined && confirm('이 시험을 삭제할까요?')) { exams.splice(+i, 1); renderExams(); }
+};
+
+/* ---------- 스톱워치 + 날짜별 공부시간 기록 ---------- */
+let sw = store.get('sw', { running: false, startedAt: 0, elapsed: 0, laps: [], counted: 0 });
+let daily = store.get('daily', {});   // { 'YYYY-MM-DD': ms }
+const fmt = (ms) => { const s = Math.floor(ms / 1000); return [Math.floor(s/3600), Math.floor(s/60)%60, s%60].map(pad).join(':'); };
+const curElapsed = () => sw.elapsed + (sw.running ? Date.now() - sw.startedAt : 0);
+
+// from~to 구간을 자정 기준으로 나눠 날짜별로 더함 (앱을 닫아 둔 동안에도 정확히 기록)
+function addStudy(from, to) {
+  while (from < to) {
+    const d = new Date(from), next = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1).getTime();
+    const end = Math.min(to, next), k = dKey(d);
+    daily[k] = (daily[k] || 0) + (end - from);
+    from = end;
+  }
+}
+function syncStudy() {
+  if (sw.running) { const now = Date.now(); addStudy(sw.counted || now, now); sw.counted = now; }
+  store.set('sw', sw); store.set('daily', daily);
+}
+function renderSw() {
+  $('swTime').textContent = fmt(curElapsed());
+  $('swStart').textContent = sw.running ? '일시정지' : '시작';
+  $('todayTotal').textContent = hm(daily[todayKey()] || 0);
+  $('laps').innerHTML = sw.laps.map((l, i) => `<div><span>랩 ${i+1}</span><span>${fmt(l)}</span></div>`).reverse().join('');
+}
+function startSw() {
+  if (sw.running) return;
+  sw.running = true; sw.startedAt = Date.now(); sw.counted = Date.now();
+  syncStudy(); renderSw();
+}
+$('swStart').onclick = () => {
+  if (sw.running) { syncStudy(); sw.elapsed = curElapsed(); sw.running = false; syncStudy(); renderSw(); }
+  else startSw();
+};
+$('swLap').onclick = () => { if (curElapsed() > 0) { sw.laps.push(curElapsed()); syncStudy(); renderSw(); } };
+$('swReset').onclick = () => { syncStudy(); sw = { running: false, startedAt: 0, elapsed: 0, laps: [], counted: 0 }; syncStudy(); renderSw(); };
+setInterval(() => { syncStudy(); renderSw(); if ($('page-stats').classList.contains('on') && sw.running) renderStats(); }, 1000);
+document.addEventListener('visibilitychange', () => { syncStudy(); renderSw(); });
+
+/* ---------- 강의 진도 ---------- */
+let lectures = store.get('lectures', []);
+function renderLectures() {
+  store.set('lectures', lectures);
+  $('lecList').innerHTML = lectures.length ? lectures.map((l, i) => {
+    const pct = Math.round(l.current / l.total * 100);
+    return `
+    <div class="lec">
+      <div class="lec-head">
+        <span class="lec-name">${esc(l.name)}</span>
+        <span><b class="grad-text">${pct}%</b> <button class="danger" data-del-lec="${i}">삭제</button></span>
+      </div>
+      <div class="bar ${pct >= 100 ? 'done' : ''}"><span style="width:${pct}%"></span></div>
+      <div class="lec-ctrl">
+        <button class="ghost small" data-dec="${i}">−</button>
+        <input type="number" min="0" max="${l.total}" value="${l.current}" data-cur="${i}" inputmode="numeric">
+        <span class="muted">/</span>
+        <input type="number" min="1" value="${l.total}" data-tot="${i}" inputmode="numeric">
+        <span class="muted">강</span>
+        <button class="ghost small" data-inc="${i}">+</button>
+        <span class="muted">${pct >= 100 ? '🎉 완강!' : `남은 강의 ${l.total - l.current}개`}</span>
+      </div>
+    </div>`;
+  }).join('') : '<p class="muted">강의를 추가해 주세요.</p>';
+}
+const clamp = (l) => { l.total = Math.max(1, l.total | 0); l.current = Math.min(l.total, Math.max(0, l.current | 0)); };
+$('lecAdd').onclick = () => {
+  const name = $('lecName').value.trim(), total = parseInt($('lecTotal').value, 10);
+  if (!name || !(total > 0)) return alert('강의 이름과 총 강의 수를 입력해 주세요.');
+  lectures.push({ name, total, current: 0 }); $('lecName').value = ''; $('lecTotal').value = '';
+  renderLectures();
+};
+$('lecList').onclick = (e) => {
+  const d = e.target.dataset;
+  if (d.inc !== undefined) { lectures[d.inc].current++; clamp(lectures[d.inc]); renderLectures(); }
+  if (d.dec !== undefined) { lectures[d.dec].current--; clamp(lectures[d.dec]); renderLectures(); }
+  if (d.delLec !== undefined && confirm('이 강의를 삭제할까요?')) { lectures.splice(+d.delLec, 1); renderLectures(); }
+};
+$('lecList').onchange = (e) => {
+  const d = e.target.dataset;
+  if (d.cur !== undefined) { lectures[d.cur].current = parseInt(e.target.value, 10) || 0; clamp(lectures[d.cur]); }
+  if (d.tot !== undefined) { lectures[d.tot].total = parseInt(e.target.value, 10) || 1; clamp(lectures[d.tot]); }
+  renderLectures();
+};
+
+/* ---------- 통계 (주간 / 월간) ---------- */
+let statMode = 'week', offset = 0;
+const DOW = ['월','화','수','목','금','토','일'];
+function weekStart(base) { const d = new Date(base); d.setHours(0,0,0,0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d; }
+function daysOf(mode, off) {
+  const now = new Date(), out = [];
+  if (mode === 'week') {
+    const s = weekStart(now); s.setDate(s.getDate() + off * 7);
+    for (let i = 0; i < 7; i++) { const d = new Date(s); d.setDate(s.getDate() + i); out.push(d); }
+  } else {
+    const y = now.getFullYear(), m = now.getMonth() + off;
+    const first = new Date(y, m, 1), n = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate();
+    for (let i = 1; i <= n; i++) out.push(new Date(first.getFullYear(), first.getMonth(), i));
+  }
+  return out;
+}
+const sumOf = (days) => days.reduce((a, d) => a + (daily[dKey(d)] || 0), 0);
+function renderStats() {
+  const days = daysOf(statMode, offset), tk = todayKey();
+  const total = sumOf(days);
+  const counted = days.filter(d => dKey(d) <= tk);           // 미래 날짜 제외하고 평균
+  const studied = days.filter(d => (daily[dKey(d)] || 0) >= 60000).length;
+  $('stTotal').textContent = hm(total);
+  $('stAvg').textContent = hm(counted.length ? total / counted.length : 0);
+  $('stDays').textContent = `${studied}일`;
+
+  if (statMode === 'week') {
+    const a = days[0], b = days[6];
+    $('periodLabel').textContent = offset === 0 ? '이번 주' : offset === -1 ? '지난 주' : `${a.getMonth()+1}.${a.getDate()} ~ ${b.getMonth()+1}.${b.getDate()}`;
+    const max = Math.max(3600000, ...days.map(d => daily[dKey(d)] || 0));
+    $('chartArea').innerHTML = `<div class="chart">${days.map((d, i) => {
+      const v = daily[dKey(d)] || 0;
+      return `<div class="col ${dKey(d) === tk ? 'today-col' : ''}">
+        <div class="val">${hShort(v)}</div>
+        <div class="b ${v ? '' : 'zero'}" style="height:${Math.max(2, v / max * 100)}%"></div>
+        <div class="lbl">${DOW[i]}</div></div>`;
+    }).join('')}</div>`;
+  } else {
+    const f = days[0];
+    $('periodLabel').textContent = `${f.getFullYear()}년 ${f.getMonth()+1}월`;
+    const lead = (f.getDay() + 6) % 7;
+    const level = (v) => v <= 0 ? '' : v < 3600000 ? 'l1' : v < 7200000 ? 'l2' : v < 14400000 ? 'l3' : 'l4';
+    $('chartArea').innerHTML = `<div class="cal">${DOW.map(x => `<div class="h">${x}</div>`).join('')}
+      ${'<div></div>'.repeat(lead)}
+      ${days.map(d => { const v = daily[dKey(d)] || 0; return `<div class="d ${level(v)} ${dKey(d) === tk ? 'is-today' : ''}">${d.getDate()}${v >= 60000 ? `<small>${hShort(v)}</small>` : ''}</div>`; }).join('')}
+    </div>
+    <div class="legend">적음 <i class="lv0"></i><i class="lv1"></i><i class="lv2"></i><i class="lv3"></i><i class="lv4"></i> 많음</div>`;
+  }
+  const prev = sumOf(daysOf(statMode, offset - 1));
+  const unit = statMode === 'week' ? '주' : '달';
+  const diff = total - prev;
+  $('cmpText').textContent = prev === 0 && total === 0 ? '아직 기록이 없어요. 스톱워치로 공부를 시작해 보세요!'
+    : diff >= 0 ? `지난 ${unit}보다 ${hm(diff)} 더 공부했어요 🔥` : `지난 ${unit}보다 ${hm(-diff)} 적게 공부했어요`;
+  $('nextP').style.visibility = offset >= 0 ? 'hidden' : 'visible';
+}
+document.querySelectorAll('.seg button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('.seg button').forEach(x => x.classList.toggle('on', x === b));
+  statMode = b.dataset.mode; offset = 0; renderStats();
+});
+$('prevP').onclick = () => { offset--; renderStats(); };
+$('nextP').onclick = () => { if (offset < 0) { offset++; renderStats(); } };
+
+/* ---------- 알람 ---------- */
+let alarm = store.get('alarm', { on: true, time: '20:00', lastFired: '' });
+$('alarmOn').checked = alarm.on; $('alarmTime').value = alarm.time;
+function renderAlarmInfo() {
+  const perm = ('Notification' in window) ? Notification.permission : 'unsupported';
+  const p = perm === 'granted' ? '알림 허용됨' : perm === 'denied' ? '알림 차단됨' : perm === 'unsupported' ? '알림 미지원' : '알림 미허용';
+  $('alarmInfo').textContent = (alarm.on ? `매일 ${alarm.time}에 알려드려요. ` : '알람이 꺼져 있어요. ') + `(${p}) · 앱이 열려 있을 때 울려요. 아이폰은 '단축어' 자동화로 설정하면 앱을 꺼 둬도 알림이 와요.`;
+}
+function saveAlarm() { alarm.on = $('alarmOn').checked; alarm.time = $('alarmTime').value || '20:00'; store.set('alarm', alarm); renderAlarmInfo(); }
+$('alarmOn').onchange = saveAlarm; $('alarmTime').onchange = saveAlarm;
+$('askNoti').onclick = async () => { if ('Notification' in window) { try { await Notification.requestPermission(); } catch {} } renderAlarmInfo(); };
+function beep() {
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    [0, 0.4, 0.8, 1.6, 2.0, 2.4].forEach(t => {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = 'sine'; o.frequency.value = 880; o.connect(g); g.connect(ctx.destination);
+      g.gain.setValueAtTime(0.25, ctx.currentTime + t); g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + t + 0.3);
+      o.start(ctx.currentTime + t); o.stop(ctx.currentTime + t + 0.3);
+    });
+  } catch {}
+}
+function fireAlarm() {
+  beep(); $('modal').classList.add('show');
+  if ('Notification' in window && Notification.permission === 'granted') {
+    try { new Notification('📖 공부할 시간이에요!', { body: '스톱워치를 켜고 시작해 볼까요?' }); } catch {}
+  }
+}
+$('testAlarm').onclick = fireAlarm;
+$('modalClose').onclick = () => $('modal').classList.remove('show');
+$('modalStart').onclick = () => { $('modal').classList.remove('show'); startSw(); };
+setInterval(() => {
+  if (!alarm.on) return;
+  const n = new Date(), now = `${pad(n.getHours())}:${pad(n.getMinutes())}`;
+  if (now === alarm.time && alarm.lastFired !== todayKey()) { alarm.lastFired = todayKey(); store.set('alarm', alarm); fireAlarm(); }
+}, 10000);
+
+/* ---------- 테마 ---------- */
+function applyTheme(t) {
+  document.documentElement.dataset.theme = t;
+  store.set('theme', t);
+  document.querySelector('meta[name=theme-color]').content = t === 'lime' ? '#bfe9a8' : '#ffc9a3';
+  document.querySelectorAll('.themes button').forEach(b => b.classList.toggle('on', b.dataset.theme === t));
+}
+document.querySelectorAll('.themes button').forEach(b => b.onclick = () => applyTheme(b.dataset.theme));
+applyTheme(store.get('theme', 'peach'));
+
+/* ---------- 시작 ---------- */
+syncStudy(); renderExams(); renderSw(); renderLectures(); renderAlarmInfo();
+setInterval(renderExams, 60 * 60 * 1000);
+</script>
+</body>
+</html>
